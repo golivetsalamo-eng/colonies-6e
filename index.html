@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Participació d'Alumnes</title>
+<style>
+body{font-family:Arial,sans-serif;padding:15px;background:#f5f7fa}table{border-collapse:collapse;width:100%}th,td{border:1px solid #ddd;padding:8px;text-align:center}th{background:#e9eef5}.toolbar{display:flex;gap:10px;margin-bottom:12px;flex-wrap:wrap}button{padding:10px 14px}.editable{width:100%;border:none;background:transparent}
+</style>
+</head>
+<body>
+<h1>Participació d'Alumnes</h1>
+<div class="toolbar">
+<button onclick="afegirAlumne()">➕ Alumne</button>
+<button onclick="afegirActivitat()">➕ Crear Activitat</button>
+<button onclick="exportarExcel()">📊 Exportar Excel</button>
+</div>
+<table id="taula">
+<thead><tr id="headerRow"><th>Alumne</th><th><input class="editable" value="Activitat 1"></th></tr></thead>
+<tbody id="bodyTable"></tbody>
+</table>
+<script>
+const alumnesInicials=["Marc Tarrés Olivet","Nora","Biel","Jana Peco","Pol Molina Mir","Aleix","Julia","Gala","Laura Arpa","Arnau","Cesc","Pep","Mahir","Queralt","Utger","Llura","Ilyas","Adria","Lidia","Ouejdanne","Nil Portas","Narji","Alex","Naya"];
+let storageDisponible=false;
+try{const t='test';localStorage.setItem(t,t);localStorage.removeItem(t);storageDisponible=true;}catch(e){storageDisponible=false;}
+function saveData(k,v){if(storageDisponible){localStorage.setItem(k,v);}}
+function loadData(k){if(storageDisponible){return localStorage.getItem(k);}return null;}
+function crearInicial(){const tb=document.getElementById('bodyTable');alumnesInicials.forEach(a=>{const tr=document.createElement('tr');tr.innerHTML='<td><input class="editable student-name" value="'+a+'"></td><td><input type="checkbox"></td>';tb.appendChild(tr);});guardarDades();}
+function guardarDades(){const activitats=[];document.querySelectorAll('#headerRow th input').forEach(i=>activitats.push(i.value));const alumnes=[];const participacions=[];document.querySelectorAll('#bodyTable tr').forEach(r=>{alumnes.push(r.querySelector('.student-name').value);const p=[];r.querySelectorAll('input[type=checkbox]').forEach(c=>p.push(c.checked));participacions.push(p);});saveData('participacioApp',JSON.stringify({activitats,alumnes,participacions}));}
+function carregarDades(){const d=loadData('participacioApp');if(!d){crearInicial();return;}const info=JSON.parse(d);const hr=document.getElementById('headerRow');hr.innerHTML='<th>Alumne</th>';info.activitats.forEach(a=>{const th=document.createElement('th');th.innerHTML='<input class="editable" value="'+a+'">';hr.appendChild(th);});const tb=document.getElementById('bodyTable');tb.innerHTML='';info.alumnes.forEach((a,i)=>{const tr=document.createElement('tr');let h='<td><input class="editable student-name" value="'+a+'"></td>';info.activitats.forEach((_,j)=>{h+='<td><input type="checkbox" '+((info.participacions[i]&&info.participacions[i][j])?'checked':'')+'></td>';});tr.innerHTML=h;tb.appendChild(tr);});}
+function afegirAlumne(){const cols=document.getElementById('headerRow').cells.length;const tr=document.createElement('tr');let h='<td><input class="editable student-name" value="Nou Alumne"></td>';for(let i=1;i<cols;i++)h+='<td><input type="checkbox"></td>';tr.innerHTML=h;document.getElementById('bodyTable').appendChild(tr);guardarDades();}
+function afegirActivitat(){const nom=prompt('Nom de la activitat','Nova Activitat');if(!nom)return;const th=document.createElement('th');th.innerHTML='<input class="editable" value="'+nom+'">';document.getElementById('headerRow').appendChild(th);document.querySelectorAll('#bodyTable tr').forEach(r=>{const td=document.createElement('td');td.innerHTML='<input type="checkbox">';r.appendChild(td);});guardarDades();}
+function exportarExcel(){let h='<table border="1"><tr><th>Alumne</th>';document.querySelectorAll('#headerRow th input').forEach(i=>h+='<th>'+i.value+'</th>');h+='</tr>';document.querySelectorAll('#bodyTable tr').forEach(r=>{h+='<tr><td>'+r.querySelector('.student-name').value+'</td>';r.querySelectorAll('input[type=checkbox]').forEach(c=>h+='<td>'+(c.checked?'Sí':'')+'</td>');h+='</tr>';});h+='</table>';const b=new Blob([h],{type:'application/vnd.ms-excel'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='Participacio_Alumnes.xls';a.click();}
+document.addEventListener('input',guardarDades);document.addEventListener('change',guardarDades);window.onload=carregarDades;
+</script>
+</body></html>
