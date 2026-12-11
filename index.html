@@ -150,9 +150,9 @@ async function enviaMarques(canvis){
 const perPupil={};
 for(const c of canvis)(perPupil[c.pupil]??=[]).push(c);
 for(const [pupil,llista] of Object.entries(perPupil)){
-let codi=codisMarca[pupil];
+let codi=codisMarca[pupil]||"",preguntat=!1;
 for(;;){
-if(!codi&&(codi=await demanaCodi(pupil),!codi))return y("Sense el codi no s’ha pogut desar el canvi. Es manté en aquest navegador.",!0);
+if(!codi&&preguntat&&(codi=await demanaCodi(pupil),!codi))return y("Sense el codi no s’ha pogut desar el canvi. Es manté en aquest navegador.",!0);
 let error=null;
 try{
 for(const c of llista){
@@ -161,7 +161,7 @@ if(t.status===403){error="codi";break}
 if(!t.ok)throw new Error;
 const e=await t.json();rev=e.rev,localStorage.setItem(RK,String(rev))}
 }catch{error="xarxa"}
-if(error==="codi"){delete codisMarca[pupil],localStorage.setItem(N+".marques",JSON.stringify(codisMarca)),codi="",y("El codi de participació no és correcte.",!0);continue}
+if(error==="codi"){delete codisMarca[pupil],localStorage.setItem(N+".marques",JSON.stringify(codisMarca)),codi="",preguntat=!0,y("El codi de participació no és correcte o el servidor el demana.",!0);continue}
 if(error)return y("No s’ha pogut contactar amb el servidor. El canvi queda en aquest navegador; es tornarà a provar.",!0),clearTimeout(reintent),void(reintent=setTimeout(()=>{document.hidden||envia()},3e4));
 codisMarca[pupil]=codi,localStorage.setItem(N+".marques",JSON.stringify(codisMarca));break}}
 try{
@@ -215,17 +215,6 @@ const t=await fetch(EP+"/?action=read",{cache:"no-store"});
 if(!t.ok)throw new Error;
 const e=await t.json();revServidor=e.rev,e.rev>rev&&e.data&&(JSON.stringify(l)===ultimaSincro?adopta(e.rev,e.data)&&y("S’han carregat canvis fets des d’un altre dispositiu."):bannerConflicte(e,"El servidor té canvis nous i aquest navegador té canvis que encara no s’han pujat."))}
 catch{y("No s’ha pogut contactar amb el servidor; es mostra la còpia d’aquest navegador.")}}
-if(clau){
-const b=document.createElement("button");
-b.type="button",b.className="linklike",b.textContent="Mostra els codis de participació",
-b.addEventListener("click",async()=>{
-try{
-const t=await fetch(EP+"/?action=codes",{headers:{"X-Clau":clau}});
-if(t.status===401)return y("La clau d’edició no és correcta.",!0);
-const e=await t.json(),linies=l.pupils.map(i=>`${i.name}: ${e.codes&&e.codes[i.id]?e.codes[i.id]:"(encara no té codi: desa primer algun canvi)"}`).sort((i,a)=>i.localeCompare(a,"ca"));
-posaBanner(`<p><strong>Codis de participació</strong> (comparteix cada codi només amb la família corresponent)</p><p style="white-space:pre-line">${linies.join("\n")||"Encara no hi ha alumnes."}</p><div class="actions"><button type="button" data-sync="salta">Tanca</button></div>`)}
-catch{y("No s’ha pogut contactar amb el servidor.",!0)}}),
-syncEl.after(b)}
 (async()=>{
 if(!EP_OK)return void y("Aquesta còpia encara no està connectada al servidor: els canvis es guarden només en aquest navegador.");
 let t=null;
